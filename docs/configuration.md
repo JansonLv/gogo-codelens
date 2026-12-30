@@ -2,9 +2,21 @@
 
 You can configure the extension in your VS Code `settings.json` or through the settings UI.
 
+## Installation
+
+Use VS Code 1.93 or later, enable `editor.codeLens` and install the [Go extension](https://marketplace.visualstudio.com/items?itemName=golang.Go) with `gopls`. Open a local Go module and wait for the language server to load.
+
+1. Disable the original **GoGo CodeLens** (`xiaoxuxxxx.gogo-codelens`) and any earlier local filter build in this profile to avoid duplicate counts or commands. Keep the official Go extension enabled.
+2. Install **Go Focus Lens** by **JansonLv**. The extension ID is `JansonLv.go-focus-lens`. For a local build, run **Extensions: Install from VSIX…** and select the packaged file.
+3. Open a Go file. If VS Code requests a reload, follow the prompt. To return to the original extension, disable Go Focus Lens and re-enable GoGo CodeLens.
+
 ## Shared test visibility
 
 Set `goFocusLens.hideTestFiles` to `true` (the default) to omit destinations ending in `_test.go`. Change this in User Settings or click the inline switch. All Go files in the same profile use this value. The setting affects implementation and reference results together, including reverse interface lookups.
+
+Only names ending in `_test.go` are filtered. Files such as `mock_provider.go`, `test.go` and `a_test_helper.go` remain visible. If filtering leaves fewer than two results in an open preview, the list closes and the cursor stays at the declaration. Built-in VS Code navigation keeps its usual behavior.
+
+The switch updates the current profile on this machine across workspaces. It leaves workspace settings untouched. You can also use **Go Focus Lens: Toggle Test Files** from the Command Palette.
 
 The examples below illustrate the upstream annotation styles. When a result includes test files, the fork adds a single **Show tests** or **Hide tests** control to the row.
 
