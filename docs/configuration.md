@@ -23,14 +23,16 @@ Use `{{ count }}` to show the visible result count in a label. To customize the 
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| `goFocusLens.codelens.cacheStrategy` | Define the caching strategy when generating the codelens | `VERSION_AND_TIMESTAMP` |
+| `goFocusLens.codelens.cacheStrategy` | Control reuse of completed CodeLens queries | `VERSION_AND_TIMESTAMP` |
 
 | Possible Value | Description |
 |---------|-------------|
-| `VERSION_AND_TIMESTAMP` | Caches results based on the document version and the last update time of all documents |
-| `NO_CACHE` | Disables caching, forcing recalculation every time the file is switched or edited.  |
+| `VERSION_AND_TIMESTAMP` | Reuses results for the open document and version until a Go edit or manual refresh. Empty results expire after 1.5 seconds. |
+| `NO_CACHE` | Skips reuse of completed queries. Overlapping requests for the same version can still share a scan.  |
 
-> If you notice that the CodeLens is not updating correctly or behaves inconsistently, it may be due to caching issues. To resolve this, consider using `NO_CACHE`
+Both strategies limit concurrent implementation and reference lookups to 16 across open files. A cancelled caller does not interrupt other readers. Queued work stops if the document changes or all readers cancel. Commands already sent to VS Code may still finish.
+
+The default strategy keeps the full set of locations, so showing or hiding tests does not need a new query on a cache hit. A missing document symbol provider, a failed scan or a cancelled scan is never cached. If files change outside the editor, run **Go Focus Lens: Refresh Implementations and References** to clear the cache.
 
 ## Main switches
 

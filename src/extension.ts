@@ -154,25 +154,22 @@ class GogoCodeLensExtension implements vscode.Disposable {
       config.variableSymbolEntryConfig.referencesDisplayRule.shouldShow && config.shouldShowReference,
     );
 
-    const symbolHandlerRegistry = new SymbolHandlerRegistry([
-      new FunctionSymbolHandler(this.vsCodeWrapper, functionReferenceCodeLensMaker),
-      new InterfaceSymbolHandler(
-        this.vsCodeWrapper,
-        interfaceImplementByCodeLensMaker,
-        interfaceReferenceCodeLensMaker,
-        childMethodInterfaceImplementByCodeLensMaker,
-        childMethodInterfaceReferenceCodeLensMaker,
-      ),
-      new MethodSymbolHandler(this.vsCodeWrapper, methodImplementFromCodeLensMaker, methodReferenceCodeLensMaker),
-      new StructSymbolHandler(this.vsCodeWrapper, structImplementFromCodeLensMaker, structReferenceCodeLensMaker),
-      new TypeAliasSymbolHandler(
-        this.vsCodeWrapper,
-        typeAliasImplementFromCodeLensMaker,
-        typeAliasReferenceCodeLensMaker,
-      ),
-      new ConstantSymbolHandler(this.vsCodeWrapper, constantReferenceCodeLensMaker),
-      new VariableSymbolHandler(this.vsCodeWrapper, variableReferenceCodeLensMaker),
-    ]);
+    const createHandlers = (queries: VsCodeWrapper) =>
+      new SymbolHandlerRegistry([
+        new FunctionSymbolHandler(queries, functionReferenceCodeLensMaker),
+        new InterfaceSymbolHandler(
+          queries,
+          interfaceImplementByCodeLensMaker,
+          interfaceReferenceCodeLensMaker,
+          childMethodInterfaceImplementByCodeLensMaker,
+          childMethodInterfaceReferenceCodeLensMaker,
+        ),
+        new MethodSymbolHandler(queries, methodImplementFromCodeLensMaker, methodReferenceCodeLensMaker),
+        new StructSymbolHandler(queries, structImplementFromCodeLensMaker, structReferenceCodeLensMaker),
+        new TypeAliasSymbolHandler(queries, typeAliasImplementFromCodeLensMaker, typeAliasReferenceCodeLensMaker),
+        new ConstantSymbolHandler(queries, constantReferenceCodeLensMaker),
+        new VariableSymbolHandler(queries, variableReferenceCodeLensMaker),
+      ]);
 
     const codeLensResultCacheByConfig: Record<CacheStrategyConfigKey, CodeLensResultCache> = {
       NO_CACHE: new NoOpCodeLensCache(),
@@ -181,19 +178,19 @@ class GogoCodeLensExtension implements vscode.Disposable {
 
     return new RelationCodeLensProvider(
       this.vsCodeWrapper,
-      symbolHandlerRegistry,
+      createHandlers,
       codeLensResultCacheByConfig[config.cacheStrategy],
     );
   }
 }
 
 export async function activate(context: vscode.ExtensionContext) {
-  registerNavigation(context);
   const vsCodeWrapper = new VsCodeWrapper();
   const configLoader = new VsCodeGoLensConfigurationLoader();
 
   const goFocusLensExtension = new GogoCodeLensExtension(vsCodeWrapper, configLoader);
   goFocusLensExtension.register();
+  registerNavigation(context, () => goFocusLensExtension.refresh());
 
   const restartCommand = vscode.commands.registerCommand('goFocusLens.restart', () => {
     goFocusLensExtension.register();

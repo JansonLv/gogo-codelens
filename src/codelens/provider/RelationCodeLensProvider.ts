@@ -1,83 +1,128 @@
 import * as vscode from 'vscode';
 
-import { CodeLensResultCache } from '@/src/codelens/provider/cache/CodeLensResultCache';
-import { SymbolHandlerRegistry } from '@/src/symbol/SymbolHandlerRegistry';
-import { VsCodeWrapper } from '@/src/vscode/VsCodeWrapper';
+import type { CodeLensResultCache } from '@/src/codelens/provider/cache/CodeLensResultCache';
+import type { SymbolHandlerRegistry } from '@/src/symbol/SymbolHandlerRegistry';
+import type { VsCodeWrapper } from '@/src/vscode/VsCodeWrapper';
 
 import { hideTests } from '../../navigation';
 import { renderRows } from '../CodeLensMaker';
 
+type Scan = {
+  version: number;
+  revision: number;
+  callers: vscode.CancellationToken[];
+  result: Promise<vscode.CodeLens[]>;
+};
+
 export class RelationCodeLensProvider implements vscode.CodeLensProvider {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeCodeLenses = this.changed.event;
+  private readonly pending = new WeakMap<vscode.TextDocument, Scan>();
+  private revision = 0;
+  private disposed = false;
+  private readonly edits = vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+    if (document.languageId === 'go' && contentChanges.length) {
+      // An edit can affect other files. Let their existing callers finish,
+      // but only reuse results from scans started after the last Go edit.
+      this.revision++;
+      this.cache.clear();
+    }
+  });
+
+  constructor(
+    private readonly vsCodeWrapper: VsCodeWrapper,
+    private readonly createHandlers: (queries: VsCodeWrapper) => SymbolHandlerRegistry,
+    private readonly cache: CodeLensResultCache,
+  ) {}
+
   refresh(): void {
     this.changed.fire();
   }
+
   dispose(): void {
+    this.disposed = true;
+    this.edits.dispose();
+    this.cache.clear();
     this.changed.dispose();
   }
 
-  private readonly vsCodeWrapper: VsCodeWrapper;
-  private readonly symbolHandlerRegistry: SymbolHandlerRegistry;
+  async provideCodeLenses(document: vscode.TextDocument, token: vscode.CancellationToken): Promise<vscode.CodeLens[]> {
+    if (token.isCancellationRequested || document.isClosed || this.disposed) {
+      return [];
+    }
+    const cached = this.cache.get(document);
+    if (cached !== undefined) {
+      return renderRows(document, cached, hideTests());
+    }
 
-  private readonly codeLensResultCache: CodeLensResultCache;
-
-  public constructor(
-    vscodeWrapper: VsCodeWrapper,
-    symbolHandlerRegistry: SymbolHandlerRegistry,
-    codeLensResultCache: CodeLensResultCache,
-  ) {
-    this.vsCodeWrapper = vscodeWrapper;
-    this.symbolHandlerRegistry = symbolHandlerRegistry;
-    this.codeLensResultCache = codeLensResultCache;
+    // Only share raw locations. Each caller gets fresh commands and the
+    // visibility preference at the time its results are displayed.
+    const { version } = document;
+    let scan = this.pending.get(document);
+    if (
+      scan?.version === version &&
+      scan.revision === this.revision &&
+      scan.callers.some((c) => !c.isCancellationRequested)
+    ) {
+      scan.callers.push(token);
+    } else {
+      scan = this.startScan(document, token);
+    }
+    const lenses = await scan.result;
+    if (token.isCancellationRequested || this.disposed || document.isClosed || version !== document.version) {
+      return [];
+    }
+    return renderRows(document, lenses, hideTests());
   }
 
-  public async provideCodeLenses(
+  private startScan(document: vscode.TextDocument, token: vscode.CancellationToken): Scan {
+    const { version } = document;
+    const revision = this.revision;
+    const callers = [token];
+    const active = () =>
+      !this.disposed &&
+      !document.isClosed &&
+      document.version === version &&
+      this.pending.get(document) === scan &&
+      callers.some((c) => !c.isCancellationRequested);
+
+    const result = this.collect(document, active, revision).finally(() => {
+      if (this.pending.get(document) === scan) {
+        this.pending.delete(document);
+      }
+    });
+    const scan: Scan = { version, revision, callers, result };
+    this.pending.set(document, scan);
+    return scan;
+  }
+
+  private async collect(
     document: vscode.TextDocument,
-    token: vscode.CancellationToken,
+    active: () => boolean,
+    revision: number,
   ): Promise<vscode.CodeLens[]> {
-    if (token.isCancellationRequested) {
-      return [];
-    }
-
-    const cacheCodeLens = this.codeLensResultCache.get(document);
-    if (cacheCodeLens !== undefined) {
-      return renderRows(document, cacheCodeLens, hideTests());
-    }
-
-    const version = document.version;
     const symbols = await this.vsCodeWrapper.executeDocumentSymbolProvider(document.uri);
-    if (token.isCancellationRequested || symbols.length === 0) {
+    if (!active() || !symbols.length) {
       return [];
     }
 
-    const futureCodeLenses: Promise<vscode.CodeLens[]>[] = [];
-
+    const handlers = this.createHandlers(this.vsCodeWrapper.forScan(active));
+    const jobs: Promise<vscode.CodeLens[]>[] = [];
     for (const symbol of symbols) {
-      const symbolHandler = this.symbolHandlerRegistry.getSymbolHandlerBySymbolKind(symbol.kind);
-      if (symbolHandler) {
-        futureCodeLenses.push(symbolHandler.generateCodeLensFromSymbol(document, symbol));
+      const handler = handlers.getSymbolHandlerBySymbolKind(symbol.kind);
+      if (handler) {
+        jobs.push(handler.generateCodeLensFromSymbol(document, symbol));
       }
     }
 
-    if (futureCodeLenses.length === 0) {
+    const results = await Promise.all(jobs);
+    if (!active()) {
       return [];
     }
-
-    const codeLens = await Promise.all(futureCodeLenses);
-    if (token.isCancellationRequested) {
-      return [];
+    const lenses = results.flat();
+    if (revision === this.revision) {
+      this.cache.set(document, lenses);
     }
-
-    const flattedCodeLens = codeLens.flat();
-
-    if (document.version !== version) {
-      return [];
-    }
-    if (flattedCodeLens.length) {
-      this.codeLensResultCache.set(document, flattedCodeLens);
-    }
-
-    return renderRows(document, flattedCodeLens, hideTests());
+    return lenses;
   }
 }

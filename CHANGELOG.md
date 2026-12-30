@@ -7,6 +7,8 @@
 - Use one persistent switch to show or hide `*_test.go` in implementation, reverse interface and reference results. Counts and jump targets update together.
 - Refresh a result list in place from the same declaration. Keep the cursor at the source if filtering leaves fewer than two results.
 - Close the preview after a double-click or Enter. Keep single-click preview and direct navigation to one result.
+- Share overlapping lookups, bound simultaneous implementation and reference requests to 16, and skip queued work for obsolete documents.
+- Expire empty results after 1.5 seconds and prevent a reopened file from inheriting old locations. Add a benchmark that measures requests against a real Go language server.
 - Add English and Simplified Chinese controls and a self-contained Go module for integration tests.
 - Publish this fork under the separate `JansonLv.go-focus-lens` identifier. The earlier entries below are the history of upstream GoGo CodeLens.
 

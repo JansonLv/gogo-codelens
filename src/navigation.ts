@@ -13,7 +13,7 @@ function sameLine(a: Source, b: Source): boolean {
   return a.uri.toString() === b.uri.toString() && a.version === b.version && a.position.line === b.position.line;
 }
 
-export function registerNavigation(context: vscode.ExtensionContext): void {
+export function registerNavigation(context: vscode.ExtensionContext, refreshLenses: () => void): void {
   // Only a result list opened from our own lens can be refreshed. Never take
   // over native Go navigation or switch a references list to implementations.
   let lastPeek: ResultSet | undefined;
@@ -46,6 +46,11 @@ export function registerNavigation(context: vscode.ExtensionContext): void {
       // VS Code treats a second Peek at the same position as a request to close it.
       await vscode.commands.executeCommand('closeReferenceSearch');
       await open(current, true);
+      // The results tree taking focus can cancel VS Code's pending CodeLens
+      // refresh from the settings change. Notify again after reopening Peek.
+      if (lastPeek === current) {
+        refreshLenses();
+      }
     } else {
       lastPeek = undefined;
     }

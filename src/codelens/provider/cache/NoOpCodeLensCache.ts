@@ -3,6 +3,8 @@ import { CodeLens, TextDocument } from 'vscode';
 import { CodeLensResultCache } from '@/src/codelens/provider/cache/CodeLensResultCache';
 
 export class NoOpCodeLensCache implements CodeLensResultCache {
+  public clear(): void {}
+
   public get(document: TextDocument): CodeLens[] | undefined {
     return undefined;
   }
