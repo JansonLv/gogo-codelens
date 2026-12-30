@@ -82,7 +82,7 @@ export class StructSymbolHandler implements SymbolHandleable {
     );
 
     if (implementationLocations.length > 0 || codeLensMaker.isEmptyTitleTextConfigure()) {
-      return codeLensMaker.build(document.uri, symbol.range, implementationLocations);
+      return codeLensMaker.build(document.uri, symbol.range, implementationLocations, 'implementation');
     }
 
     return null;

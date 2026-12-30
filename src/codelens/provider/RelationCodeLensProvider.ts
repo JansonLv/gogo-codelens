@@ -4,7 +4,19 @@ import { CodeLensResultCache } from '@/src/codelens/provider/cache/CodeLensResul
 import { SymbolHandlerRegistry } from '@/src/symbol/SymbolHandlerRegistry';
 import { VsCodeWrapper } from '@/src/vscode/VsCodeWrapper';
 
+import { hideTests } from '../../navigation';
+import { renderRows } from '../CodeLensMaker';
+
 export class RelationCodeLensProvider implements vscode.CodeLensProvider {
+  private readonly changed = new vscode.EventEmitter<void>();
+  readonly onDidChangeCodeLenses = this.changed.event;
+  refresh(): void {
+    this.changed.fire();
+  }
+  dispose(): void {
+    this.changed.dispose();
+  }
+
   private readonly vsCodeWrapper: VsCodeWrapper;
   private readonly symbolHandlerRegistry: SymbolHandlerRegistry;
 
@@ -30,9 +42,10 @@ export class RelationCodeLensProvider implements vscode.CodeLensProvider {
 
     const cacheCodeLens = this.codeLensResultCache.get(document);
     if (cacheCodeLens !== undefined) {
-      return cacheCodeLens;
+      return renderRows(document, cacheCodeLens, hideTests());
     }
 
+    const version = document.version;
     const symbols = await this.vsCodeWrapper.executeDocumentSymbolProvider(document.uri);
     if (token.isCancellationRequested || symbols.length === 0) {
       return [];
@@ -58,8 +71,13 @@ export class RelationCodeLensProvider implements vscode.CodeLensProvider {
 
     const flattedCodeLens = codeLens.flat();
 
-    this.codeLensResultCache.set(document, flattedCodeLens);
+    if (document.version !== version) {
+      return [];
+    }
+    if (flattedCodeLens.length) {
+      this.codeLensResultCache.set(document, flattedCodeLens);
+    }
 
-    return flattedCodeLens;
+    return renderRows(document, flattedCodeLens, hideTests());
   }
 }

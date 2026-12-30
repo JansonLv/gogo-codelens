@@ -1,8 +1,9 @@
 {
-  "name": "gogo-codelens",
-  "displayName": "GoGo CodeLens",
-  "version": "1.4.4",
-  "description": "A VS Code extension that adds CodeLens annotations to your Go code. showing reference counts, interface implementations, and method relationships inline.",
+  "name": "go-focus-lens",
+  "displayName": "Go Focus Lens",
+  "publisher": "JansonLv",
+  "version": "1.5.0",
+  "description": "%description%",
   "categories": [
     "Programming Languages",
     "Visualization"
@@ -11,43 +12,58 @@
     "Go",
     "golang",
     "CodeLens",
-    "implementation",
     "interface",
-    "reference",
-    "relation"
+    "implementation",
+    "references",
+    "navigation",
+    "test files",
+    "gopls"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/xiaoxuxxxx/gogo-codelens"
+    "url": "https://github.com/JansonLv/gogo-codelens.git"
+  },
+  "homepage": "https://github.com/JansonLv/gogo-codelens#readme",
+  "bugs": {
+    "url": "https://github.com/JansonLv/gogo-codelens/issues"
   },
   "license": "MIT",
-  "publisher": "XiaoXuxxxx",
-  "main": "./dist/extension.js",
-  "scripts": {
-    "vscode:prepublish": "npm run package",
-    "compile": "npm run check-types && npm run lint && node esbuild.js",
-    "watch": "npm-run-all -p watch:*",
-    "watch:esbuild": "node esbuild.js --watch",
-    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
-    "package": "npm run check-types && npm run lint && node esbuild.js --production",
-    "compile-tests": "tsc -p . --outDir out",
-    "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "npm run compile-tests && npm run compile && npm run lint",
-    "test": "vscode-test",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint src"
+  "icon": "assets/go-focus-lens.png",
+  "galleryBanner": {
+    "color": "#102838",
+    "theme": "dark"
   },
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:go"
+  ],
+  "l10n": "./l10n",
   "contributes": {
     "commands": [
       {
-        "command": "gogoCodeLens.restart",
-        "title": "GoGo CodeLens: Restart extension"
+        "command": "goFocusLens.toggleTests",
+        "category": "Go Focus Lens",
+        "title": "%toggleTests%"
+      },
+      {
+        "command": "goFocusLens.restart",
+        "category": "Go Focus Lens",
+        "title": "%refresh%"
       }
     ],
     "configuration": {
-      "title": "GoGo CodeLens",
+      "title": "Go Focus Lens",
       "properties": {
-        "gogoCodeLens.codelens.cacheStrategy": {
+        "goFocusLens.hideTestFiles": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": true,
+          "description": "%hideTestFiles%"
+        },
+        "goFocusLens.codelens.cacheStrategy": {
           "type": "string",
           "default": "VERSION_AND_TIMESTAMP",
           "enum": [
@@ -56,316 +72,304 @@
           ],
           "description": "Define the caching strategy when generating the codelens"
         },
-        "gogoCodeLens.codelens.enabled.showReferences": {
+        "goFocusLens.codelens.enabled.showReferences": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations for all supported symbols to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.enabled.showImplementations": {
+        "goFocusLens.codelens.enabled.showImplementations": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations for all supported symbols to show their implementations."
         },
-
-        "gogoCodeLens.codelens.function.references.isEnabled": {
+        "goFocusLens.codelens.function.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above functions to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.function.references.singularTemplate": {
+        "goFocusLens.codelens.function.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a function with exactly one reference."
         },
-        "gogoCodeLens.codelens.function.references.pluralTemplate": {
+        "goFocusLens.codelens.function.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a function with multiple references."
         },
-        "gogoCodeLens.codelens.function.references.emptyText": {
+        "goFocusLens.codelens.function.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a function when no references are found. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.interface.references.isEnabled": {
+        "goFocusLens.codelens.interface.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above interfaces to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.interface.references.singularTemplate": {
+        "goFocusLens.codelens.interface.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above an interface with exactly one reference."
         },
-        "gogoCodeLens.codelens.interface.references.pluralTemplate": {
+        "goFocusLens.codelens.interface.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above an interface with multiple references."
         },
-        "gogoCodeLens.codelens.interface.references.emptyText": {
+        "goFocusLens.codelens.interface.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above an interface when no references are found. Leave empty to disable the annotation."
         },
-        "gogoCodeLens.codelens.interface.implementBy.isEnabled": {
+        "goFocusLens.codelens.interface.implementBy.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above interfaces to show how many types implement them."
         },
-        "gogoCodeLens.codelens.interface.implementBy.singularTemplate": {
+        "goFocusLens.codelens.interface.implementBy.singularTemplate": {
           "type": "string",
           "default": "↓↓ implemented below",
           "description": "Template text displayed above an interface with exactly one implementation."
         },
-        "gogoCodeLens.codelens.interface.implementBy.pluralTemplate": {
+        "goFocusLens.codelens.interface.implementBy.pluralTemplate": {
           "type": "string",
           "default": "↓↓ implemented by {{ count }}",
           "description": "Template text displayed above an interface with multiple implementations."
         },
-        "gogoCodeLens.codelens.interface.implementBy.emptyText": {
+        "goFocusLens.codelens.interface.implementBy.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above an interface when no implementations are found. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.childMethodInterface.references.isEnabled": {
+        "goFocusLens.codelens.childMethodInterface.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above interface methods to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.childMethodInterface.references.singularTemplate": {
+        "goFocusLens.codelens.childMethodInterface.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above an interface method with exactly one reference."
         },
-        "gogoCodeLens.codelens.childMethodInterface.references.pluralTemplate": {
+        "goFocusLens.codelens.childMethodInterface.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above an interface method with multiple references."
         },
-        "gogoCodeLens.codelens.childMethodInterface.references.emptyText": {
+        "goFocusLens.codelens.childMethodInterface.references.emptyText": {
           "type": "string",
           "default": "0 references",
           "description": "Text displayed above an interface method when no references are found. Leave empty to disable the annotation."
         },
-        "gogoCodeLens.codelens.childMethodInterface.implementBy.isEnabled": {
+        "goFocusLens.codelens.childMethodInterface.implementBy.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above interface methods to show how many types implement them."
         },
-        "gogoCodeLens.codelens.childMethodInterface.implementBy.singularTemplate": {
+        "goFocusLens.codelens.childMethodInterface.implementBy.singularTemplate": {
           "type": "string",
           "default": "↓↓ implemented below",
           "description": "Template text displayed above an interface method with exactly one implementation."
         },
-        "gogoCodeLens.codelens.childMethodInterface.implementBy.pluralTemplate": {
+        "goFocusLens.codelens.childMethodInterface.implementBy.pluralTemplate": {
           "type": "string",
           "default": "↓↓ implemented by {{ count }}",
           "description": "Template text displayed above an interface method with multiple implementations."
         },
-        "gogoCodeLens.codelens.childMethodInterface.implementBy.emptyText": {
+        "goFocusLens.codelens.childMethodInterface.implementBy.emptyText": {
           "type": "string",
           "default": "no implementation",
           "description": "Text displayed above an interface method when no implementations are found. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.method.references.isEnabled": {
+        "goFocusLens.codelens.method.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above methods to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.method.references.singularTemplate": {
+        "goFocusLens.codelens.method.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a method with exactly one reference."
         },
-        "gogoCodeLens.codelens.method.references.pluralTemplate": {
+        "goFocusLens.codelens.method.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a method with multiple references."
         },
-        "gogoCodeLens.codelens.method.references.emptyText": {
+        "goFocusLens.codelens.method.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a method when no references are found. Leave empty to disable the annotation."
         },
-        "gogoCodeLens.codelens.method.implementFrom.isEnabled": {
+        "goFocusLens.codelens.method.implementFrom.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above methods to show how many interface methods they implement."
         },
-        "gogoCodeLens.codelens.method.implementFrom.singularTemplate": {
+        "goFocusLens.codelens.method.implementFrom.singularTemplate": {
           "type": "string",
           "default": "↑↑ from interface",
           "description": "Template text displayed above a method that implements exactly one interface method."
         },
-        "gogoCodeLens.codelens.method.implementFrom.pluralTemplate": {
+        "goFocusLens.codelens.method.implementFrom.pluralTemplate": {
           "type": "string",
           "default": "↑↑ from interface ({{ count }})",
           "description": "Template text displayed above a method that implements multiple interface methods."
         },
-        "gogoCodeLens.codelens.method.implementFrom.emptyText": {
+        "goFocusLens.codelens.method.implementFrom.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a method that does not implement any interface methods. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.struct.references.isEnabled": {
+        "goFocusLens.codelens.struct.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above structs to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.struct.references.singularTemplate": {
+        "goFocusLens.codelens.struct.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a struct with exactly one reference."
         },
-        "gogoCodeLens.codelens.struct.references.pluralTemplate": {
+        "goFocusLens.codelens.struct.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a struct with multiple references."
         },
-        "gogoCodeLens.codelens.struct.references.emptyText": {
+        "goFocusLens.codelens.struct.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a struct when no references are found. Leave empty to disable the annotation."
         },
-        "gogoCodeLens.codelens.struct.implementFrom.isEnabled": {
+        "goFocusLens.codelens.struct.implementFrom.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above structs to show how many interfaces they implement."
         },
-        "gogoCodeLens.codelens.struct.implementFrom.singularTemplate": {
+        "goFocusLens.codelens.struct.implementFrom.singularTemplate": {
           "type": "string",
           "default": "↑↑ from interface",
           "description": "Template text displayed above a struct that implements exactly one interface."
         },
-        "gogoCodeLens.codelens.struct.implementFrom.pluralTemplate": {
+        "goFocusLens.codelens.struct.implementFrom.pluralTemplate": {
           "type": "string",
           "default": "↑↑ from interface ({{ count }})",
           "description": "Template text displayed above a struct that implements multiple interfaces."
         },
-        "gogoCodeLens.codelens.struct.implementFrom.emptyText": {
+        "goFocusLens.codelens.struct.implementFrom.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a struct that does not implement any interfaces. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.typeAlias.references.isEnabled": {
+        "goFocusLens.codelens.typeAlias.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above type alias to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.typeAlias.references.singularTemplate": {
+        "goFocusLens.codelens.typeAlias.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a type alias with exactly one reference."
         },
-        "gogoCodeLens.codelens.typeAlias.references.pluralTemplate": {
+        "goFocusLens.codelens.typeAlias.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a type alias with multiple references."
         },
-        "gogoCodeLens.codelens.typeAlias.references.emptyText": {
+        "goFocusLens.codelens.typeAlias.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a type alias when no references are found. Leave empty to disable the annotation."
         },
-        "gogoCodeLens.codelens.typeAlias.implementFrom.isEnabled": {
+        "goFocusLens.codelens.typeAlias.implementFrom.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above type aliases to show how many interfaces they implement."
         },
-        "gogoCodeLens.codelens.typeAlias.implementFrom.singularTemplate": {
+        "goFocusLens.codelens.typeAlias.implementFrom.singularTemplate": {
           "type": "string",
           "default": "↑↑ from interface",
           "description": "Template text displayed above a type alias that implements exactly one interface."
         },
-        "gogoCodeLens.codelens.typeAlias.implementFrom.pluralTemplate": {
+        "goFocusLens.codelens.typeAlias.implementFrom.pluralTemplate": {
           "type": "string",
           "default": "↑↑ from interface ({{ count }})",
           "description": "Template text displayed above a type alias that implements multiple interfaces."
         },
-        "gogoCodeLens.codelens.typeAlias.implementFrom.emptyText": {
+        "goFocusLens.codelens.typeAlias.implementFrom.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a type alias that does not implement any interfaces. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.constant.references.isEnabled": {
+        "goFocusLens.codelens.constant.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above constants to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.constant.references.singularTemplate": {
+        "goFocusLens.codelens.constant.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a constant with exactly one reference."
         },
-        "gogoCodeLens.codelens.constant.references.pluralTemplate": {
+        "goFocusLens.codelens.constant.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a constant with multiple references."
         },
-        "gogoCodeLens.codelens.constant.references.emptyText": {
+        "goFocusLens.codelens.constant.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a constant when no references are found. Leave empty to disable the annotation."
         },
-
-        "gogoCodeLens.codelens.variable.references.isEnabled": {
+        "goFocusLens.codelens.variable.references.isEnabled": {
           "type": "boolean",
           "default": true,
           "description": "Enable CodeLens annotations above variables to show how many times they are referenced."
         },
-        "gogoCodeLens.codelens.variable.references.singularTemplate": {
+        "goFocusLens.codelens.variable.references.singularTemplate": {
           "type": "string",
           "default": "{{ count }} reference",
           "description": "Template text displayed above a variable with exactly one reference."
         },
-        "gogoCodeLens.codelens.variable.references.pluralTemplate": {
+        "goFocusLens.codelens.variable.references.pluralTemplate": {
           "type": "string",
           "default": "{{ count }} references",
           "description": "Template text displayed above a variable with multiple references."
         },
-        "gogoCodeLens.codelens.variable.references.emptyText": {
+        "goFocusLens.codelens.variable.references.emptyText": {
           "type": "string",
           "default": "",
           "description": "Text displayed above a variable when no references are found. Leave empty to disable the annotation."
         }
       }
-    },
-    "languages": [
-      {
-        "id": "go",
-        "extensions": [
-          ".go"
-        ]
-      }
-    ]
+    }
   },
-  "activationEvents": [
-    "onLanguage:go"
-  ],
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "npm run check-types && node esbuild.js --production",
+    "package": "vsce package --no-dependencies",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "npm run build && npm run lint && node --test test/*.test.cjs"
+  },
   "devDependencies": {
     "@trivago/prettier-plugin-sort-imports": "^4.3.0",
-    "@types/mocha": "^10.0.7",
-    "@types/node": "20.x",
-    "@types/vscode": "^1.93.0",
-    "@typescript-eslint/eslint-plugin": "^8.3.0",
-    "@typescript-eslint/parser": "^8.3.0",
-    "@vscode/test-cli": "^0.0.10",
-    "@vscode/test-electron": "^2.4.1",
-    "esbuild": "^0.25.5",
+    "@types/node": "22.15.30",
+    "@types/vscode": "1.93.0",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
     "eslint": "^9.9.1",
-    "eslint-config-prettier": "^9.1.0",
-    "npm-run-all": "^4.1.5",
     "prettier": "^3.3.3",
-    "typescript": "^5.5.4"
+    "typescript": "5.9.3"
   },
-  "engines": {
-    "vscode": "^1.93.0"
-  },
-  "icon": "logo.png"
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.31"
+    }
+  }
 }

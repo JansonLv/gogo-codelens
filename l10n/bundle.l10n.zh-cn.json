@@ -1,0 +1,6 @@
+{
+  "Show tests": "显示测试",
+  "Hide tests": "隐藏测试",
+  "In *_test.go files this line has {0} implementation or interface locations and {1} references. This switch applies to all Go files in this profile.": "本行的 *_test.go 结果包含 {0} 处实现或接口和 {1} 处引用。切换会影响当前配置下的所有 Go 文件。",
+  "Could not toggle Go test files. {0}": "无法切换 Go 测试文件显示。{0}"
+}

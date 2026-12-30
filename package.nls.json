@@ -1,0 +1,6 @@
+{
+  "description": "Navigate Go interface implementations, implemented interfaces and references with one shared CodeLens switch for *_test.go results.",
+  "toggleTests": "Toggle Test Files",
+  "refresh": "Refresh Implementations and References",
+  "hideTestFiles": "Hide *_test.go destinations from implementation, interface and reference counts and results. All Go files in the current VS Code profile share this preference."
+}

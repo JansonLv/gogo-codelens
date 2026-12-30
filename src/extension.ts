@@ -18,9 +18,16 @@ import { TypeAliasSymbolHandler } from '@/src/symbol/handler/TypeAliasSymbolHand
 import { VariableSymbolHandler } from '@/src/symbol/handler/VariableSymbolHandler';
 import { VsCodeWrapper } from '@/src/vscode/VsCodeWrapper';
 
+import { registerNavigation } from './navigation';
+
 class GogoCodeLensExtension implements vscode.Disposable {
   private readonly vsCodeWrapper: VsCodeWrapper;
   private readonly configLoader: VsCodeGoLensConfigurationLoader;
+
+  private provider?: RelationCodeLensProvider;
+  public refresh(): void {
+    this.provider?.refresh();
+  }
 
   private providerDisposable: vscode.Disposable | undefined;
 
@@ -35,7 +42,11 @@ class GogoCodeLensExtension implements vscode.Disposable {
     this.configLoader.updateConfiguration();
     const provider = this.createCodeLensProvider();
 
-    this.providerDisposable = vscode.languages.registerCodeLensProvider({ scheme: 'file', language: 'go' }, provider);
+    this.provider = provider;
+    this.providerDisposable = vscode.Disposable.from(
+      provider,
+      vscode.languages.registerCodeLensProvider({ scheme: 'file', language: 'go' }, provider),
+    );
   }
 
   public dispose(): void {
@@ -177,23 +188,26 @@ class GogoCodeLensExtension implements vscode.Disposable {
 }
 
 export async function activate(context: vscode.ExtensionContext) {
+  registerNavigation(context);
   const vsCodeWrapper = new VsCodeWrapper();
   const configLoader = new VsCodeGoLensConfigurationLoader();
 
-  const gogoCodeLensExtension = new GogoCodeLensExtension(vsCodeWrapper, configLoader);
-  gogoCodeLensExtension.register();
+  const goFocusLensExtension = new GogoCodeLensExtension(vsCodeWrapper, configLoader);
+  goFocusLensExtension.register();
 
-  const restartCommand = vscode.commands.registerCommand('gogoCodeLens.restart', () => {
-    gogoCodeLensExtension.register();
+  const restartCommand = vscode.commands.registerCommand('goFocusLens.restart', () => {
+    goFocusLensExtension.register();
   });
 
   const configChangeListener = vscode.workspace.onDidChangeConfiguration((e) => {
-    if (e.affectsConfiguration('gogoCodeLens')) {
-      gogoCodeLensExtension.register();
+    if (e.affectsConfiguration('goFocusLens.hideTestFiles')) {
+      goFocusLensExtension.refresh();
+    } else if (e.affectsConfiguration('goFocusLens')) {
+      goFocusLensExtension.register();
     }
   });
 
-  context.subscriptions.push(gogoCodeLensExtension, restartCommand, configChangeListener);
+  context.subscriptions.push(goFocusLensExtension, restartCommand, configChangeListener);
 }
 
 export function deactivate() {}

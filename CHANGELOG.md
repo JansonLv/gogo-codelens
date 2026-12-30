@@ -1,5 +1,15 @@
 # Change Log
 
+## [1.5.0] - 2026-12-30
+
+### Go Focus Lens
+
+- Use one persistent switch to show or hide `*_test.go` in implementation, reverse interface and reference results. Counts and jump targets update together.
+- Refresh a result list in place from the same declaration. Keep the cursor at the source if filtering leaves fewer than two results.
+- Close the preview after a double-click or Enter. Keep single-click preview and direct navigation to one result.
+- Add English and Simplified Chinese controls and a self-contained Go module for integration tests.
+- Publish this fork under the separate `JansonLv.go-focus-lens` identifier. The earlier entries below are the history of upstream GoGo CodeLens.
+
 ## [1.4.4] - 2026-11-17
 
 ### Changed

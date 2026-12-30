@@ -1,0 +1,6 @@
+{
+  "description": "双向查找 Go 接口与实现，查看引用。用同一个行间开关显示或隐藏 *_test.go 中的结果。",
+  "toggleTests": "切换测试文件显示",
+  "refresh": "刷新实现和引用",
+  "hideTestFiles": "同时隐藏实现、反向查找接口及引用中的 *_test.go 结果。当前 VS Code 配置文件里的所有 Go 文件共用此设置。"
+}

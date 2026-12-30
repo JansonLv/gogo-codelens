@@ -18,7 +18,7 @@ export class VsCodeGoLensConfigurationLoader implements ConfigurationLoader {
   }
 
   private loadConfiguration(): void {
-    const extensionConfig = vscode.workspace.getConfiguration('gogoCodeLens');
+    const extensionConfig = vscode.workspace.getConfiguration('goFocusLens');
 
     const configuration: Configuration = {
       cacheStrategy: extensionConfig.get<CacheStrategyConfigKey>('codelens.cacheStrategy')!,
